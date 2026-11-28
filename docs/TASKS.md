@@ -91,6 +91,7 @@
   - 讲隐私时要主动说明：DeepSeek 文档没写 API 数据会不会被保留，所以只使用虚构数据。
   - 列出所用工具，这是比赛要求的披露：Claude Code、DeepSeek API、Cloudflare Workers 和 D1、React、Vite 等。
 - [ ] **T9 课程报告（组员自己写，不用 AI 写正文）** · 负责人：按分工
+  换图对照、App 的变化、哪些节要改写，见 [REPORT-UPDATES.md](REPORT-UPDATES.md)。新截图在 `docs/screenshots/`。
   - 咨询师 persona；
   - 情境（scenario）；
   - 两个设计方案：A 是聊天式 Agent，B 是嵌入流程的卡片式 Agent，并论证为什么选 B；
