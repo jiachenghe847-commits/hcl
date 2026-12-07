@@ -46,7 +46,7 @@ export function Booked({ id }: { id: string }) {
             <span className="eyebrow">{t('yourRef')}</span>
             <div className="ref">{b.refCode}</div>
             <p className="small" style={{ color: 'var(--ink)' }}>
-              {t('refHelp')}
+              {t(b.slot.mode === 'in_person' ? 'refHelp' : 'refHelpOnline')}
             </p>
           </div>
           <div className="spacer" />

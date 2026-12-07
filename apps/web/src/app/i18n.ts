@@ -106,6 +106,7 @@ export const STRINGS = {
   bookedLead: ["We've saved this in your sessions. You'll get a discreet reminder the day before.", "已保存到你的咨询记录中，前一天会收到隐私提醒。"],
   yourRef: ["Your reference code", "你的预约编号"],
   refHelp: ["Show this code at the Counselling Centre reception.", "到心理咨询中心前台出示此编号即可。"],
+  refHelpOnline: ["Your counsellor knows you only by this code. The session link arrives 10 minutes before.", "咨询师只通过这个编号认识你。开始前 10 分钟会收到会话链接。"],
   done: ["Done", "完成"],
   meTitle: ["Me", "我的"],
   iAm: ["I am", "我的身份"],
