@@ -6,7 +6,12 @@
 
 - **发给参与者：** https://docs.google.com/forms/d/e/1FAIpQLSdDvcYyJuIKXMA9tFVai7jcZRSYEkVaDko1yUrRxMRuDv0jXA/viewform
 - **编辑**（只有创建问卷的那个 Google 账号能打开；要让别人一起编辑，在表单里添加协作者）：https://docs.google.com/forms/d/12j7euPtJtWFZhcTzEjjbc1A_Ha3gT7_32zgF0LbKg6I/edit
-- 问卷由 [sus-form/build-form.gs](sus-form/build-form.gs) 生成。要改题目，先改这个脚本，再在 script.google.com 运行一次，会生成一份新问卷。不要两边分开改，否则脚本和线上问卷会对不上。
+- 问卷由 [sus-form/build-form.gs](sus-form/build-form.gs) 生成。要改题目，先改这个脚本。如果问卷已经发出去了，不要重新生成一份新的，而是写一个补丁函数直接改现有问卷，这样链接不变，可以参考 `patchLiveFormV2`。不要只在表单里手动改、不改脚本，否则两边会对不上。
+- **v2（2026-12-07，根据老师意见）**：老师认为旧问卷里“不想用的原因”那道简答题的结果缺少受访者背景，没法解读。所以做了两处修改：
+  - “关于你”里新增 3 道背景题：学习或工作压力的频率、是否知道怎么预约学校的心理咨询、遇到困难时找咨询师的可能性（1–5 分）。不问诊断，也不问是否咨询过。
+  - 原来的开放题改成了多选题“什么可能让你不用 Haven”（7 个选项加“其他”），后面跟一道选填的“请具体说说”。
+  - 分析时把不用的原因按背景交叉统计，见 [REPORT-OUTLINE.md](REPORT-OUTLINE.md) §5.5。
+  - 补丁是直接改在线上问卷上的，改的时候问卷还没有任何回答，链接和海报都不用换。
 - 招募：消息模板 [sus-form/recruit.md](sus-form/recruit.md)，二维码海报 `sus-form/poster.png`（两个码都扫码验证过）。
 - 结构：知情同意 → 关于你 → 5 个任务 → SUS 10 题 → 附加题，共 5 页，满足下文第 1–3 节的全部要求。远程参与者自己填写任务完成情况。
 - 旧问卷和那 97 条无效回答都没有动，**以后不要再使用旧问卷**。

@@ -55,6 +55,7 @@ function buildHavenForm() {
   choice('Language you are most comfortable in / 最习惯使用的语言', ['English', '中文', 'Bahasa Melayu', 'Other / 其他'], true);
   choice('Device used for this test / 本次测试使用的设备', ['iPhone', 'Android phone / 安卓手机', 'Laptop or desktop / 电脑'], true);
   choice('Have you used a mental-health or wellbeing app before? / 你以前用过心理健康或身心健康类 App 吗？', ['Yes / 用过', 'No / 没用过', 'Prefer not to say / 不想回答'], true);
+  addBackground(form);
 
   // 3. Tasks (same wording as the app)
   form
@@ -137,7 +138,7 @@ function buildHavenForm() {
   );
   form.addParagraphTextItem().setTitle('What did you like most? (optional) / 你最喜欢哪一点？（选填）');
   form.addParagraphTextItem().setTitle('What was most confusing or frustrating? (optional) / 哪里最让你困惑或烦恼？（选填）');
-  form.addParagraphTextItem().setTitle('What might stop you from using Haven? (optional) / 什么情况下你可能不想用 Haven？（选填）');
+  addBarriers(form);
 
   try {
     form.setPublished(true); // newer Forms need an explicit publish; older ones ignore this
@@ -146,4 +147,82 @@ function buildHavenForm() {
   }
   Logger.log('EDIT  ' + form.getEditUrl());
   Logger.log('SHARE ' + form.getPublishedUrl());
+}
+
+/**
+ * v2 (2026-12-07, lecturer feedback): the "why not use Haven" answers need respondent background to be interpretable.
+ * Background = stress frequency, counselling awareness, help-seeking likelihood (no diagnosis or counselling-use questions).
+ * Returns the appended items so patchLiveFormV2 can move them into place.
+ */
+function addBackground(form) {
+  var stress = form
+    .addMultipleChoiceItem()
+    .setTitle('How often do you feel stressed by study or work? / 你多常因为学习或工作感到压力？')
+    .setChoiceValues(['Rarely / 很少', 'Sometimes / 有时', 'Often / 经常', 'Almost always / 几乎总是', 'Prefer not to say / 不想回答'])
+    .setRequired(true);
+  var aware = form
+    .addMultipleChoiceItem()
+    .setTitle('Do you know how to book the campus counselling service? / 你知道怎么预约学校的心理咨询服务吗？')
+    .setChoiceValues([
+      'Yes, I know how / 知道怎么约',
+      'I know it exists, but not how to book / 知道有这个服务，但不知道怎么约',
+      'I did not know it existed / 不知道有这个服务',
+    ])
+    .setRequired(true);
+  var seek = form
+    .addScaleItem()
+    .setTitle('If you were going through a hard time, how likely would you be to talk to a counsellor? / 如果你遇到困难时期，你有多大可能去找咨询师聊？')
+    .setBounds(1, 5)
+    .setLabels('Very unlikely / 非常不可能', 'Very likely / 非常可能')
+    .setRequired(true);
+  return [stress, aware, seek];
+}
+
+/** v2: the reasons become countable (and can be cross-tabulated with the background above), plus an optional explanation. */
+function addBarriers(form) {
+  var reasons = form
+    .addCheckboxItem()
+    .setTitle('What might stop you from using Haven? Tick all that apply. / 什么可能让你不用 Haven？请勾选所有符合的。')
+    .setChoiceValues([
+      "I don't feel I need this kind of support right now / 我目前不觉得需要这类支持",
+      "I'd rather talk to friends or family / 我更愿意找朋友或家人聊",
+      "I'd rather go to the counselling centre in person / 我更愿意直接去咨询中心",
+      'I worry about my privacy / 我担心隐私',
+      "I don't trust AI with this topic / 在这类话题上我不信任 AI",
+      "I don't want to use another app or website / 不想再多用一个 App 或网站",
+      'Nothing would stop me / 没有什么会让我不用',
+    ])
+    .showOtherOption(true)
+    .setRequired(true);
+  var why = form.addParagraphTextItem().setTitle('Please explain your choice above (optional) / 请具体说说上面的选择（选填）');
+  return [reasons, why];
+}
+
+/** One-off, idempotent: applies v2 to the form already shared (keeps its links and any responses). */
+function patchLiveFormV2() {
+  var form = FormApp.openById('12j7euPtJtWFZhcTzEjjbc1A_Ha3gT7_32zgF0LbKg6I');
+  Logger.log('responses so far: ' + form.getResponses().length);
+  function find(prefix) {
+    var items = form.getItems();
+    for (var i = 0; i < items.length; i++) if (items[i].getTitle().indexOf(prefix) === 0) return items[i];
+    return null;
+  }
+  if (find('How often do you feel stressed')) {
+    Logger.log('already patched, nothing changed');
+    return;
+  }
+  var anchor = find('Have you used a mental-health');
+  var old = find('What might stop you from using Haven?');
+  if (!anchor || !old) throw new Error('form layout not recognised; nothing changed');
+
+  var at = anchor.getIndex() + 1;
+  addBackground(form).forEach(function (it, k) {
+    form.moveItem(it.getIndex(), at + k);
+  });
+  var pos = old.getIndex();
+  form.deleteItem(old);
+  addBarriers(form).forEach(function (it, k) {
+    form.moveItem(it.getIndex(), pos + k);
+  });
+  Logger.log('patched: ' + form.getItems().length + ' items');
 }
