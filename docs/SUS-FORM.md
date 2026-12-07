@@ -7,6 +7,7 @@
 - **发给参与者：** https://docs.google.com/forms/d/e/1FAIpQLSdDvcYyJuIKXMA9tFVai7jcZRSYEkVaDko1yUrRxMRuDv0jXA/viewform
 - **编辑**（只有创建问卷的那个 Google 账号能打开；要让别人一起编辑，在表单里添加协作者）：https://docs.google.com/forms/d/12j7euPtJtWFZhcTzEjjbc1A_Ha3gT7_32zgF0LbKg6I/edit
 - 问卷由 [sus-form/build-form.gs](sus-form/build-form.gs) 生成。要改题目，先改这个脚本，再在 script.google.com 运行一次，会生成一份新问卷。不要两边分开改，否则脚本和线上问卷会对不上。
+- 招募：消息模板 [sus-form/recruit.md](sus-form/recruit.md)，二维码海报 `sus-form/poster.png`（两个码都扫码验证过）。
 - 结构：知情同意 → 关于你 → 5 个任务 → SUS 10 题 → 附加题，共 5 页，满足下文第 1–3 节的全部要求。远程参与者自己填写任务完成情况。
 - 旧问卷和那 97 条无效回答都没有动，**以后不要再使用旧问卷**。
 
