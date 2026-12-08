@@ -38,10 +38,9 @@ Done:
   - Testing tip: send non-ASCII request bodies from a UTF-8 file (`curl --data-binary @file`). Git Bash argv on Windows can garble Chinese text, which makes tests look like the crisis gate failed.
   - The counsellor view stays locked until the `DEMO_COUNSELLOR_PASSCODE` secret is set.
 
-Next:
-1. Owner sets the `DEMO_COUNSELLOR_PASSCODE` secret (the counsellor view stays locked until then).
-2. Update the SUS tasks and questionnaire for the agent flow (T2: let Haven book; T4: stop sharing an item).
-3. Shared GitHub repo for the team, with CI running `npm test` and `npm run typecheck`.
+Next (as of 2026-12-08; full state in `docs/HANDOFF.md`):
+1. Study data: round 1 only (97 paper questionnaires); no round 2. Round-1 respondents are adding their background through a follow-up form; run `docs/sus-form/analyze.mjs` on the exports when they arrive. Never fill in or invent answers.
+2. Owner sets the `DEMO_COUNSELLOR_PASSCODE` secret (the counsellor view stays locked until then) and decides on B9.
 
 Deploy (from the repo root, logged in with `npx wrangler login`):
 - `npm run deploy` builds `apps/web` and deploys the worker with the web build as static assets.
@@ -51,12 +50,13 @@ Deploy (from the repo root, logged in with `npx wrangler login`):
 
 ```
 AGENTS.md            this file (keep under ~100 lines)
+docs/HANDOFF.md      handoff: current state, decisions and why, red lines, open items (read second)
 CLAUDE.md            pointer to this file
 docs/CONTRACTS.md    source of truth: module map, D1 schema, HTTP API, agent tools, safety invariants
 docs/DECISIONS.md    dated log of decisions and why
 docs/TEAM.md         setup and PR workflow for group members (humans)
 docs/TASKS.md        task board: open tasks, untested gaps, owners (keep it current)
-docs/SUS-FORM.md     SUS questionnaire, round 1 (old form) and round 2 (v2) data rules, analyzer usage (T3)
+docs/SUS-FORM.md     SUS questionnaires and links, round-1 data rules and follow-up form, analyzer usage (T3)
 docs/REPORT-OUTLINE.md  section-by-section outline for both course PDFs (prose is written by students)
 docs/REPORT-UPDATES.md  figure → screenshot map for the course report; docs/screenshots/ (apps/web/scripts/screenshots.mjs)
 docs/reference/      original single-file prototype (UI reference for the port)
