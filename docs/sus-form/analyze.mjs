@@ -1,5 +1,7 @@
 /**
- * Numbers-only analysis of the Haven SUS Google Form export (form built by build-form.gs, v2).
+ * Numbers-only analysis of the Haven SUS Google Form export. Round 2 (v2 form, built by
+ * build-form.gs) is handled here; round 1 (the old form) in round1.mjs. The CLI picks the round
+ * from the columns.
  *
  *   node docs/sus-form/analyze.mjs <export.csv>
  *
@@ -94,9 +96,9 @@ export function parseCsv(text) {
 }
 
 // ---------- helpers ----------
-const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
-const sd = (a) => (a.length > 1 ? Math.sqrt(a.reduce((s, x) => s + (x - mean(a)) ** 2, 0) / (a.length - 1)) : NaN);
-const median = (a) => {
+export const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
+export const sd = (a) => (a.length > 1 ? Math.sqrt(a.reduce((s, x) => s + (x - mean(a)) ** 2, 0) / (a.length - 1)) : NaN);
+export const median = (a) => {
   if (!a.length) return NaN;
   const s = [...a].sort((x, y) => x - y);
   const m = s.length >> 1;
@@ -130,6 +132,43 @@ export function parseTimestamp(s) {
   return Date.UTC(y, mo - 1, da, h, +t[3], +t[4]);
 }
 
+/** n, mean, SD, median, range, 95% CI (t), grade, count ≥ 68. */
+export function susSummary(scores) {
+  const n = scores.length;
+  const m = mean(scores);
+  const half = n > 1 ? (tCrit(n - 1) * sd(scores)) / Math.sqrt(n) : NaN;
+  return { n, mean: m, sd: sd(scores), median: median(scores), min: Math.min(...scores), max: Math.max(...scores), ci95: [m - half, m + half], grade: susGrade(m), atOrAbove68: scores.filter((x) => x >= 68).length };
+}
+
+/** Per-item raw (1–5) and scored (0–4, higher = better) means over valid SUS rows. */
+export function susItemMeans(susRows) {
+  return Array.from({ length: 10 }, (_, i) => {
+    const raw = susRows.map((r) => r[i]);
+    return { item: `S${i + 1}`, rawMean: mean(raw), scoredMean: mean(raw.map((v) => (i % 2 === 0 ? v - 1 : 5 - v))) };
+  });
+}
+
+/** Quality flags on people {row, sus, score, raw}. Reported, never applied. */
+export function susFlags(people) {
+  const flags = [];
+  const seen = new Map();
+  for (const p of people) {
+    if (p.score === null) flags.push([p.row, 'missing or invalid SUS answer']);
+    else if (p.sus.every((v) => v === p.sus[0])) flags.push([p.row, `straight-lined SUS (all ${p.sus[0]})`]);
+    if (p.sus[2] >= 4 && p.sus[1] >= 4) flags.push([p.row, 'agrees both "easy to use" (S3) and "unnecessarily complex" (S2)']);
+    if (seen.has(p.raw)) flags.push([p.row, `identical answers to row ${seen.get(p.raw)}`]);
+    else seen.set(p.raw, p.row);
+  }
+  return flags;
+}
+
+/** Gaps between submission times, in seconds. */
+export function timingOf(timestamps) {
+  const times = timestamps.filter((t) => t !== null).sort((a, b) => a - b);
+  const gaps = times.slice(1).map((t, i) => (t - times[i]) / 1000);
+  return { parsed: times.length, minGapSec: gaps.length ? Math.min(...gaps) : null, within10s: gaps.filter((g) => g < 10).length, first: times[0] ?? null, last: times.at(-1) ?? null };
+}
+
 const taskStatus = (v) =>
   v.startsWith('Completed without help') ? 'unaided' : v.startsWith('Completed with help') ? 'helped' : v.startsWith('Did not complete') ? 'failed' : null;
 
@@ -152,7 +191,7 @@ function picks(value, options) {
   return { chosen, other };
 }
 
-function countBy(values) {
+export function countBy(values) {
   const c = new Map();
   for (const v of values) c.set(v, (c.get(v) ?? 0) + 1);
   return [...c.entries()].sort((a, b) => b[1] - a[1]);
@@ -204,27 +243,8 @@ export function analyze({ header, rows }) {
 
   const scored = people.filter((p) => p.score !== null);
   const scores = scored.map((p) => p.score);
-  const n = scores.length;
-  const half = n > 1 ? (tCrit(n - 1) * sd(scores)) / Math.sqrt(n) : NaN;
-
-  // quality flags (reported, not applied)
-  const flags = [];
-  const seen = new Map();
-  for (const p of people) {
-    if (p.score === null) flags.push([p.row, 'missing or invalid SUS answer']);
-    if (p.sus.every((v) => v === p.sus[0])) flags.push([p.row, `straight-lined SUS (all ${p.sus[0]})`]);
-    if (p.sus[2] >= 4 && p.sus[1] >= 4) flags.push([p.row, 'agrees both "easy to use" (S3) and "unnecessarily complex" (S2)']);
-    if (seen.has(p.raw)) flags.push([p.row, `identical answers to row ${seen.get(p.raw)}`]);
-    else seen.set(p.raw, p.row);
-  }
-  const times = people.map((p) => p.timestamp).filter((t) => t !== null).sort((a, b) => a - b);
-  const gaps = times.slice(1).map((t, i) => (t - times[i]) / 1000);
-
-  const itemMeans = SUS.map((_, i) => {
-    const raw = scored.map((p) => p.sus[i]);
-    const contrib = raw.map((v) => (i % 2 === 0 ? v - 1 : 5 - v));
-    return { item: `S${i + 1}`, rawMean: mean(raw), scoredMean: mean(contrib) };
-  });
+  const flags = susFlags(people);
+  const itemMeans = susItemMeans(scored.map((p) => p.sus));
 
   const tasks = TASKS.map((_, i) => {
     const s = people.map((p) => p.tasks[i]).filter(Boolean);
@@ -261,7 +281,7 @@ export function analyze({ header, rows }) {
     total,
     consented: people.length,
     declined: total - people.length,
-    sus: { n, mean: mean(scores), sd: sd(scores), median: median(scores), min: Math.min(...scores), max: Math.max(...scores), ci95: [mean(scores) - half, mean(scores) + half], grade: susGrade(mean(scores)), atOrAbove68: scores.filter((s) => s >= 68).length },
+    sus: susSummary(scores),
     itemMeans,
     tasks,
     comprehension: { n: people.length, allCorrect: people.filter((p) => p.seeCorrect).length, meanErrors: mean(people.map((p) => p.seeErrors)), options: seeOptionCounts },
@@ -273,16 +293,26 @@ export function analyze({ header, rows }) {
     barriersByStress: crossTab('stress'),
     barriersByAwareness: crossTab('aware'),
     barrierOther: people.filter((p) => p.barrierOther).map((p) => [p.row, p.barrierOther]),
-    timing: { parsed: times.length, minGapSec: gaps.length ? Math.min(...gaps) : null, within10s: gaps.filter((g) => g < 10).length },
+    timing: timingOf(people.map((p) => p.timestamp)),
     flags,
     people,
   };
 }
 
 // ---------- output ----------
-const f1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : '–');
-const f2 = (x) => (Number.isFinite(x) ? x.toFixed(2) : '–');
-const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '–');
+export const f1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : '–');
+export const f2 = (x) => (Number.isFinite(x) ? x.toFixed(2) : '–');
+export const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '–');
+
+/** The SUS section, shared by both rounds. */
+export function susMarkdown(s, itemMeans) {
+  const L = [`## SUS`, '', `| n | Mean | SD | Median | Min | Max | 95% CI | Grade (Sauro & Lewis, 2016) | ≥ 68 |`, `|---|---|---|---|---|---|---|---|---|`];
+  L.push(`| ${s.n} | ${f1(s.mean)} | ${f1(s.sd)} | ${f1(s.median)} | ${f1(s.min)} | ${f1(s.max)} | ${f1(s.ci95[0])}–${f1(s.ci95[1])} | ${s.grade} | ${s.atOrAbove68} (${pct(s.atOrAbove68, s.n)}) |`, '');
+  L.push(`### Items (raw 1–5 mean; scored 0–4 mean, higher = better)`, '', `| Item | Raw mean | Scored mean |`, `|---|---|---|`);
+  itemMeans.forEach((i) => L.push(`| ${i.item} | ${f2(i.rawMean)} | ${f2(i.scoredMean)} |`));
+  L.push('');
+  return L;
+}
 
 export function renderMarkdown(r, source) {
   const L = [];
@@ -292,12 +322,8 @@ export function renderMarkdown(r, source) {
   if (r.flags.length) r.flags.forEach(([row, why]) => L.push(`- row ${row}: ${why}`));
   else L.push('- none');
   L.push('', `Timestamps parsed: ${r.timing.parsed}. Shortest gap between submissions: ${r.timing.minGapSec ?? '–'} s; gaps under 10 s: ${r.timing.within10s}. (In a class session several people can finish together; many sub-10 s gaps outside class time need checking.)`, '');
-  L.push(`## SUS`, '', `| n | Mean | SD | Median | Min | Max | 95% CI | Grade (Sauro & Lewis, 2016) | ≥ 68 |`, `|---|---|---|---|---|---|---|---|---|`);
-  const s = r.sus;
-  L.push(`| ${s.n} | ${f1(s.mean)} | ${f1(s.sd)} | ${f1(s.median)} | ${f1(s.min)} | ${f1(s.max)} | ${f1(s.ci95[0])}–${f1(s.ci95[1])} | ${s.grade} | ${s.atOrAbove68} (${pct(s.atOrAbove68, s.n)}) |`, '');
-  L.push(`### Items (raw 1–5 mean; scored 0–4 mean, higher = better)`, '', `| Item | Raw mean | Scored mean |`, `|---|---|---|`);
-  r.itemMeans.forEach((i) => L.push(`| ${i.item} | ${f2(i.rawMean)} | ${f2(i.scoredMean)} |`));
-  L.push('', `## Tasks`, '', `| Task | n | Without help | With help | Did not complete | Success (with or without help) |`, `|---|---|---|---|---|---|`);
+  L.push(...susMarkdown(r.sus, r.itemMeans));
+  L.push(`## Tasks`, '', `| Task | n | Without help | With help | Did not complete | Success (with or without help) |`, `|---|---|---|---|---|---|`);
   r.tasks.forEach((t) => L.push(`| ${t.task} | ${t.n} | ${t.unaided} (${pct(t.unaided, t.n)}) | ${t.helped} (${pct(t.helped, t.n)}) | ${t.failed} (${pct(t.failed, t.n)}) | ${pct(t.unaided + t.helped, t.n)} |`));
   const c = r.comprehension;
   L.push('', `## Comprehension: "what can your counsellor see?"`, '', `Exactly right: ${c.allCorrect} / ${c.n} (${pct(c.allCorrect, c.n)}). Mean wrong ticks or misses: ${f2(c.meanErrors)}.`, '', `| Option | Should tick? | Ticked by |`, `|---|---|---|`);
@@ -342,9 +368,14 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.error('usage: node docs/sus-form/analyze.mjs <export.csv>');
     process.exit(1);
   }
-  const result = analyze(parseCsv(readFileSync(input, 'utf8')));
-  const base = input.replace(/\.csv$/i, '');
-  writeFileSync(`${base}.summary.md`, renderMarkdown(result, input));
-  writeFileSync(`${base}.scores.csv`, renderScoresCsv(result));
-  console.log(`n=${result.sus.n} SUS mean=${f1(result.sus.mean)} → ${base}.summary.md, ${base}.scores.csv`);
+  const parsed = parseCsv(readFileSync(input, 'utf8'));
+  // round1.mjs imports this module, so load it after this module has finished evaluating (no top-level await).
+  import('./round1.mjs').then((r1) => {
+    const round1 = r1.isRound1(parsed.header);
+    const result = round1 ? r1.analyzeRound1(parsed) : analyze(parsed);
+    const base = input.replace(/\.csv$/i, '');
+    writeFileSync(`${base}.summary.md`, round1 ? r1.renderRound1Markdown(result, input) : renderMarkdown(result, input));
+    writeFileSync(`${base}.scores.csv`, round1 ? r1.renderRound1ScoresCsv(result) : renderScoresCsv(result));
+    console.log(`${round1 ? 'round 1 (old form)' : 'round 2 (v2 form)'}: n=${result.sus.n} SUS mean=${f1(result.sus.mean)} → ${base}.summary.md, ${base}.scores.csv`);
+  });
 }

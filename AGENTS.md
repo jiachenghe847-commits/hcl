@@ -56,7 +56,7 @@ docs/CONTRACTS.md    source of truth: module map, D1 schema, HTTP API, agent too
 docs/DECISIONS.md    dated log of decisions and why
 docs/TEAM.md         setup and PR workflow for group members (humans)
 docs/TASKS.md        task board: open tasks, untested gaps, owners (keep it current)
-docs/SUS-FORM.md     SUS questionnaire structure and fixes (T3)
+docs/SUS-FORM.md     SUS questionnaire, round 1 (old form) and round 2 (v2) data rules, analyzer usage (T3)
 docs/REPORT-OUTLINE.md  section-by-section outline for both course PDFs (prose is written by students)
 docs/REPORT-UPDATES.md  figure → screenshot map for the course report; docs/screenshots/ (apps/web/scripts/screenshots.mjs)
 docs/reference/      original single-file prototype (UI reference for the port)

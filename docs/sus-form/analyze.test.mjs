@@ -1,4 +1,4 @@
-// Spec for analyze.mjs. Run: node --test docs/sus-form/analyze.test.mjs
+// Spec for analyze.mjs. Run: node --test "docs/sus-form/*.test.mjs"
 // The export is built in memory from the real v2 question titles; these rows are test inputs, not data.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
