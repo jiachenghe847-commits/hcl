@@ -36,11 +36,11 @@ Done:
 - Deployed: https://haven-agent.haven-worker.workers.dev (Cloudflare account of the owner; D1 `haven`).
   - The production agent runs on DeepSeek `deepseek-flash` (wrangler var `LLM_PROVIDER`, secret `DEEPSEEK_API_KEY`; D11). It was verified live on 2026-11-26. Locally, `.dev.vars` chooses the provider.
   - Testing tip: send non-ASCII request bodies from a UTF-8 file (`curl --data-binary @file`). Git Bash argv on Windows can garble Chinese text, which makes tests look like the crisis gate failed.
-  - The counsellor view stays locked until the `DEMO_COUNSELLOR_PASSCODE` secret is set.
+  - The counsellor view is unlocked with the `DEMO_COUNSELLOR_PASSCODE` secret (set 2026-12-08; ask the team, never commit it).
 
 Next (as of 2026-12-08; full state in `docs/HANDOFF.md`):
 1. Study data: round 1 only (97 paper questionnaires); no round 2. Round-1 respondents are adding their background through a follow-up form; run `docs/sus-form/analyze.mjs` on the exports when they arrive. Never fill in or invent answers.
-2. Owner sets the `DEMO_COUNSELLOR_PASSCODE` secret (the counsellor view stays locked until then) and decides on B9.
+2. B9 (sharing lost after an agent reschedule) is won't-fix (decided 2026-12-08): don't demo reschedule-after-agent-booking; the report lists it as a known issue. B8 (live counsellor-view check) can now be run.
 
 Deploy (from the repo root, logged in with `npx wrangler login`):
 - `npm run deploy` builds `apps/web` and deploys the worker with the web build as static assets.
