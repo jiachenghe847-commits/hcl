@@ -365,7 +365,7 @@ export function renderScoresCsv(r) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const input = process.argv[2];
   if (!input) {
-    console.error('usage: node docs/sus-form/analyze.mjs <export.csv>');
+    console.error('usage: node docs/sus-form/analyze.mjs <export.csv> [<round-1 follow-up.csv>]');
     process.exit(1);
   }
   const parsed = parseCsv(readFileSync(input, 'utf8'));
@@ -373,6 +373,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   import('./round1.mjs').then((r1) => {
     const round1 = r1.isRound1(parsed.header);
     const result = round1 ? r1.analyzeRound1(parsed) : analyze(parsed);
+    const extra = process.argv[3];
+    if (extra && !round1) throw new Error('A second file is only for round 1 (the follow-up export).');
+    if (extra) r1.mergeSupplement(result, parseCsv(readFileSync(extra, 'utf8')));
     const base = input.replace(/\.csv$/i, '');
     writeFileSync(`${base}.summary.md`, round1 ? r1.renderRound1Markdown(result, input) : renderMarkdown(result, input));
     writeFileSync(`${base}.scores.csv`, round1 ? r1.renderRound1ScoresCsv(result) : renderScoresCsv(result));

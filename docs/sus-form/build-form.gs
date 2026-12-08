@@ -198,6 +198,55 @@ function addBarriers(form) {
   return [reasons, why];
 }
 
+/**
+ * Round-1 follow-up (2026-12-08). The 97 round-1 answers came from named paper questionnaires, so the same people can
+ * add the v2 background themselves. Linked to the paper only by its number (= row in the old export, in entry order),
+ * never by name. Creates a NEW form; run once.
+ */
+function buildRound1Supplement() {
+  var form = FormApp.create('Haven round 1 follow-up / Haven 第一轮问卷补充');
+  form
+    .setDescription(
+      'You filled in a paper questionnaire about the Haven prototype for our SWE203 course project. Our lecturer asked us to add three short background questions. It takes about 1 minute.\n' +
+        '你之前为我们 SWE203 课程项目填过一份关于 Haven 原型的纸质问卷。老师要求补充 3 道简短的背景题，大约 1 分钟。\n\n' +
+        'Your answers are linked to your paper questionnaire only by its number, never by your name, and are reported anonymously. Please answer only for yourself.\n' +
+        '你的回答只通过纸质问卷编号对应，不会和姓名关联，报告里匿名呈现。请只替你自己作答。',
+    )
+    .setCollectEmail(false)
+    .setProgressBar(true)
+    .setAllowResponseEdits(false)
+    .setShowLinkToRespondAgain(false)
+    .setConfirmationMessage('Thank you! / 谢谢你！');
+
+  var consent = form.addMultipleChoiceItem().setTitle('Consent / 知情同意').setHelpText(
+    'I filled in the paper questionnaire myself. I agree to my paper answers and these answers being used anonymously in a course report.\n' +
+      '纸质问卷是我本人填写的。我同意我的纸质问卷答案和这里的回答匿名用于课程报告。',
+  );
+  consent
+    .setChoices([
+      consent.createChoice('I agree / 我同意', FormApp.PageNavigationType.CONTINUE),
+      consent.createChoice('I do not agree / 我不同意', FormApp.PageNavigationType.SUBMIT),
+    ])
+    .setRequired(true);
+
+  form.addPageBreakItem().setTitle('About you / 关于你');
+  form
+    .addTextItem()
+    .setTitle('Paper questionnaire number / 纸质问卷编号')
+    .setHelpText('The number the group member gave you (1–97). / 组员告诉你的编号（1–97）。')
+    .setValidation(FormApp.createTextValidation().setHelpText('A number from 1 to 97 / 请填 1–97 的数字').requireNumberBetween(1, 97).build())
+    .setRequired(true);
+  addBackground(form);
+
+  try {
+    form.setPublished(true);
+  } catch (e) {
+    Logger.log('Publish it manually from the editor if needed: ' + e);
+  }
+  Logger.log('EDIT  ' + form.getEditUrl());
+  Logger.log('SHARE ' + form.getPublishedUrl());
+}
+
 /** One-off, idempotent: applies v2 to the form already shared (keeps its links and any responses). */
 function patchLiveFormV2() {
   var form = FormApp.openById('12j7euPtJtWFZhcTzEjjbc1A_Ha3gT7_32zgF0LbKg6I');

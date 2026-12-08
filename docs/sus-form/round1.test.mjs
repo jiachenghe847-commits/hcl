@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsv, analyze } from './analyze.mjs';
-import { isRound1, analyzeRound1, renderRound1Markdown, renderRound1ScoresCsv } from './round1.mjs';
+import { isRound1, analyzeRound1, renderRound1Markdown, renderRound1ScoresCsv, isSupplement, mergeSupplement } from './round1.mjs';
 
 const HEADER = [
   'Timestamp',
@@ -80,4 +80,49 @@ test('outputs render', () => {
   const lines = renderRound1ScoresCsv(r).trim().split('\n');
   assert.equal(lines.length, 4);
   assert.match(lines[1], /^1,2026\/12\/01 10:00:00 AM GMT\+8,75,/);
+});
+
+// ---------- follow-up form: background added by the same people, matched by paper number ----------
+const SUPP_HEADER = [
+  '时间戳记',
+  'Consent / 知情同意',
+  'Paper questionnaire number / 纸质问卷编号',
+  'How often do you feel stressed by study or work? / 你多常因为学习或工作感到压力？',
+  'Do you know how to book the campus counselling service? / 你知道怎么预约学校的心理咨询服务吗？',
+  'If you were going through a hard time, how likely would you be to talk to a counsellor? / 如果你遇到困难时期，你有多大可能去找咨询师聊？',
+];
+const AGREE = 'I agree / 我同意';
+const SUPP = [SUPP_HEADER, ...[
+  ['2026/12/09 上午10:00:00 GMT+8', AGREE, '1', 'Rarely / 很少', 'Yes, I know how / 知道怎么约', '2'],
+  ['2026/12/09 上午10:01:00 GMT+8', AGREE, '2', 'Often / 经常', 'I did not know it existed / 不知道有这个服务', '4'],
+  ['2026/12/09 上午10:05:00 GMT+8', AGREE, '2', 'Almost always / 几乎总是', 'I did not know it existed / 不知道有这个服务', '5'],
+  ['2026/12/09 上午10:06:00 GMT+8', 'I do not agree / 我不同意', '', '', '', ''],
+  ['2026/12/09 上午10:07:00 GMT+8', AGREE, '99', 'Often / 经常', 'Yes, I know how / 知道怎么约', '3'],
+]].map((r) => r.map((f) => `"${f}"`).join(',')).join('\r\n');
+
+test('follow-up export is recognised and merged by paper number', () => {
+  const supp = parseCsv(SUPP);
+  assert.equal(isSupplement(supp.header), true);
+  assert.equal(isSupplement(parsed.header), false);
+  const m = mergeSupplement(analyzeRound1(parseCsv(EXPORT)), supp);
+  assert.equal(m.supplement.matched, 2);
+  assert.equal(m.supplement.declined, 1);
+  assert.equal(m.people[0].background.stress, 'Rarely / 很少');
+  assert.equal(m.people[1].background.stress, 'Almost always / 几乎总是', 'later answer wins');
+  assert.equal(m.people[2].background, null, 'no follow-up: left empty, never filled in');
+  assert.equal(m.supplement.issues.length, 2);
+  assert.equal(m.supplement.seek.mean, 3.5);
+  const unnecessary = m.supplement.byStress.reasons.find((x) => x.reason === 'unnecessary');
+  assert.equal(unnecessary.total, 2);
+  const groups = m.supplement.byStress.groups.map((g) => g.group);
+  assert.equal(groups.at(-1), '(no background)');
+  assert.equal(unnecessary.byGroup[groups.indexOf('Rarely / 很少')], 1);
+  const md = renderRound1Markdown(m, 'test');
+  assert.match(md, /## Background added by round-1 respondents/);
+  assert.match(md, /\| 5 \| 1 \| 2 \| 1 \|/);
+  assert.match(renderRound1ScoresCsv(m).split('\n')[0], /,stress,aware,seek$/);
+});
+
+test('wrong second file is refused', () => {
+  assert.throws(() => mergeSupplement(analyzeRound1(parseCsv(EXPORT)), parsed), /follow-up form; missing columns/);
 });
